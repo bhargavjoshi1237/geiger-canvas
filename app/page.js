@@ -1,65 +1,219 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { Layout, Search, FolderOpen, Plus } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import Topbar from "@/components/internal/topbar/topbar";
+import BoardCard from "@/components/internal/boards/board-card";
+import NewBoardDialog from "@/components/internal/boards/new-board-dialog";
 
 export default function Home() {
+  const [boards, setBoards] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeProject, setActiveProject] = useState("all");
+  const [search, setSearch] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const supabase = createClient();
+
+    const [boardsRes, projectsRes] = await Promise.all([
+      supabase
+        .from("canvas_boards")
+        .select("*")
+        .order("updated_at", { ascending: false }),
+      supabase
+        .from("flow_projects")
+        .select("id, name")
+        .order("created_at", { ascending: false }),
+    ]);
+
+    if (boardsRes.data) setBoards(boardsRes.data);
+    if (projectsRes.data) setProjects(projectsRes.data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleCreateBoard = async ({ name, description, projectId }) => {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const { data, error } = await supabase
+      .from("canvas_boards")
+      .insert({
+        name,
+        description,
+        project_id: projectId || null,
+        user_id: user?.id,
+        elements: [],
+        app_state: {},
+        files: {},
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      setBoards((prev) => [data, ...prev]);
+      setDialogOpen(false);
+    }
+  };
+
+  const handleDeleteBoard = async (boardId) => {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("canvas_boards")
+      .delete()
+      .eq("id", boardId);
+    if (!error) {
+      setBoards((prev) => prev.filter((b) => b.id !== boardId));
+    }
+  };
+
+  const projectMap = Object.fromEntries(projects.map((p) => [p.id, p.name]));
+
+  const filteredBoards = boards.filter((b) => {
+    const matchesProject =
+      activeProject === "all" || b.project_id === activeProject;
+    const matchesSearch = (b.name || "")
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    return matchesProject && matchesSearch;
+  });
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="flex flex-col min-h-screen bg-[#161616] text-[#e7e7e7] font-sans selection:bg-[#333333]">
+      <Topbar onNewBoard={() => setDialogOpen(true)} />
+
+      <main className="flex-1 w-full px-6 py-8 max-w-7xl mx-auto">
+        {/* Page header */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-semibold text-[#e7e7e7] tracking-tight">
+              Boards
+            </h1>
+            <p className="text-sm text-[#737373] mt-0.5">
+              {boards.length} board{boards.length !== 1 ? "s" : ""}
+              {projects.length > 0 &&
+                ` across ${projects.length} project${
+                  projects.length !== 1 ? "s" : ""
+                }`}
+            </p>
+          </div>
+          <button
+            onClick={() => setDialogOpen(true)}
+            className="flex items-center gap-2 bg-[#e7e7e7] hover:bg-white text-[#161616] px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            New Board
+          </button>
+        </div>
+
+        {/* Filters row */}
+        <div className="flex items-center gap-3 mb-6 flex-wrap">
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373] pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search boards..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="bg-[#1a1a1a] border border-[#2a2a2a] text-[#e7e7e7] text-sm rounded-lg pl-9 pr-4 py-2 focus:outline-none focus:border-[#474747] placeholder:text-[#525252] w-56 transition-colors"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          {/* Project filter tabs */}
+          {projects.length > 0 && (
+            <div className="flex items-center gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
+              <button
+                onClick={() => setActiveProject("all")}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  activeProject === "all"
+                    ? "bg-[#2a2a2a] text-[#e7e7e7] shadow-sm"
+                    : "text-[#737373] hover:text-[#e7e7e7]"
+                }`}
+              >
+                All
+              </button>
+              {projects.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setActiveProject(p.id)}
+                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors max-w-[140px] truncate ${
+                    activeProject === p.id
+                      ? "bg-[#2a2a2a] text-[#e7e7e7] shadow-sm"
+                      : "text-[#737373] hover:text-[#e7e7e7]"
+                  }`}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+
+        {/* Board grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {[...Array(8)].map((_, i) => (
+              <div
+                key={i}
+                className="h-48 rounded-2xl bg-[#1a1a1a] border border-[#2a2a2a] animate-pulse"
+              />
+            ))}
+          </div>
+        ) : filteredBoards.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-4">
+              <Layout className="w-7 h-7 text-[#333333]" />
+            </div>
+            <p className="text-[#a3a3a3] font-medium text-sm">
+              {search || activeProject !== "all"
+                ? "No boards match your filters"
+                : "No boards yet"}
+            </p>
+            <p className="text-xs text-[#737373] mt-1">
+              {search || activeProject !== "all"
+                ? "Try adjusting your search or filter"
+                : "Create a board to start designing"}
+            </p>
+            {!search && activeProject === "all" && (
+              <button
+                onClick={() => setDialogOpen(true)}
+                className="mt-6 flex items-center gap-2 bg-[#1a1a1a] border border-[#2a2a2a] hover:border-[#474747] text-[#a3a3a3] hover:text-[#e7e7e7] px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                New Board
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredBoards.map((board) => (
+              <BoardCard
+                key={board.id}
+                board={board}
+                projectName={projectMap[board.project_id]}
+                onDelete={() => handleDeleteBoard(board.id)}
+              />
+            ))}
+          </div>
+        )}
       </main>
+
+      <NewBoardDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onSubmit={handleCreateBoard}
+        projects={projects}
+      />
     </div>
   );
 }
