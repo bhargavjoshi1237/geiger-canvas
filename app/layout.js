@@ -12,8 +12,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Geiger Canvas",
-  description: "Collaborative Excalidraw boards for Geiger Studio Suite",
+  title: "Geiger Studio - Canvas",
+  description: "Collaborative boards for Geiger Studio Suite",
 };
 
 export default function RootLayout({ children }) {
