@@ -88,17 +88,17 @@ export default function Home() {
   });
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#161616] text-[#e7e7e7] font-sans selection:bg-[#333333]">
+    <div className="flex flex-col min-h-screen bg-background text-foreground font-sans selection:bg-surface-strong">
       <Topbar onNewBoard={() => setDialogOpen(true)} />
 
       <main className="flex-1 w-full px-6 py-8 max-w-7xl mx-auto">
         {/* Page header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-semibold text-[#e7e7e7] tracking-tight">
+            <h1 className="text-2xl font-semibold text-foreground tracking-tight">
               Boards
             </h1>
-            <p className="text-sm text-[#737373] mt-0.5">
+            <p className="text-sm text-text-secondary mt-0.5">
               {boards.length} board{boards.length !== 1 ? "s" : ""}
               {projects.length > 0 &&
                 ` across ${projects.length} project${
@@ -108,7 +108,7 @@ export default function Home() {
           </div>
           <button
             onClick={() => setDialogOpen(true)}
-            className="flex items-center gap-2 bg-[#e7e7e7] hover:bg-white text-[#161616] px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             New Board
@@ -119,25 +119,25 @@ export default function Home() {
         <div className="flex items-center gap-3 mb-6 flex-wrap">
           {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373] pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary pointer-events-none" />
             <input
               type="text"
               placeholder="Search boards..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="bg-[#1a1a1a] border border-[#2a2a2a] text-[#e7e7e7] text-sm rounded-lg pl-9 pr-4 py-2 focus:outline-none focus:border-[#474747] placeholder:text-[#525252] w-56 transition-colors"
+              className="bg-surface-subtle border border-border text-foreground text-sm rounded-lg pl-9 pr-4 py-2 focus:outline-none focus:border-border-strong placeholder:text-text-tertiary w-56 transition-colors"
             />
           </div>
 
           {/* Project filter tabs */}
           {projects.length > 0 && (
-            <div className="flex items-center gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
+            <div className="flex items-center gap-1 bg-surface-subtle border border-border rounded-lg p-1">
               <button
                 onClick={() => setActiveProject("all")}
                 className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   activeProject === "all"
-                    ? "bg-[#2a2a2a] text-[#e7e7e7] shadow-sm"
-                    : "text-[#737373] hover:text-[#e7e7e7]"
+                    ? "bg-surface-hover text-foreground shadow-sm"
+                    : "text-text-secondary hover:text-foreground"
                 }`}
               >
                 All
@@ -148,8 +148,8 @@ export default function Home() {
                   onClick={() => setActiveProject(p.id)}
                   className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors max-w-[140px] truncate ${
                     activeProject === p.id
-                      ? "bg-[#2a2a2a] text-[#e7e7e7] shadow-sm"
-                      : "text-[#737373] hover:text-[#e7e7e7]"
+                      ? "bg-surface-hover text-foreground shadow-sm"
+                      : "text-text-secondary hover:text-foreground"
                   }`}
                 >
                   {p.name}
@@ -165,21 +165,21 @@ export default function Home() {
             {[...Array(8)].map((_, i) => (
               <div
                 key={i}
-                className="h-48 rounded-2xl bg-[#1a1a1a] border border-[#2a2a2a] animate-pulse"
+                className="h-48 rounded-2xl bg-surface-subtle border border-border animate-pulse"
               />
             ))}
           </div>
         ) : filteredBoards.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-4">
+            <div className="w-14 h-14 rounded-2xl bg-surface-subtle border border-border flex items-center justify-center mb-4">
               <Layout className="w-7 h-7 text-[#333333]" />
             </div>
-            <p className="text-[#a3a3a3] font-medium text-sm">
+            <p className="text-muted-foreground font-medium text-sm">
               {search || activeProject !== "all"
                 ? "No boards match your filters"
                 : "No boards yet"}
             </p>
-            <p className="text-xs text-[#737373] mt-1">
+            <p className="text-xs text-text-secondary mt-1">
               {search || activeProject !== "all"
                 ? "Try adjusting your search or filter"
                 : "Create a board to start designing"}
@@ -187,7 +187,7 @@ export default function Home() {
             {!search && activeProject === "all" && (
               <button
                 onClick={() => setDialogOpen(true)}
-                className="mt-6 flex items-center gap-2 bg-[#1a1a1a] border border-[#2a2a2a] hover:border-[#474747] text-[#a3a3a3] hover:text-[#e7e7e7] px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                className="mt-6 flex items-center gap-2 bg-surface-subtle border border-border hover:border-border-strong text-muted-foreground hover:text-foreground px-4 py-2 rounded-lg text-sm font-medium transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 New Board
